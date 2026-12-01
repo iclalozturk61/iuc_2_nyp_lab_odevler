@@ -1,14 +1,38 @@
-# iuc_2_nyp_lab_odevler
-Nyp dersi lab dersinde verilen ödevler 
+# İÜC NYP Lab Ödevleri
 
-01.11.26 12.09 tarihli güncelleme:
-lab dersinin sonunda ilk 7 madde tamamlandı main güncellemesi bekleniyor.
+Nesne Yönelimli Programlama dersi lab oturumlarında verilen ödevler (C#).
 
-Cihaz sınıfı neden değişti?
-    Çünkü hafta 1 deki cihazlar yaptıkları işlem bakımından farklı değillerdi. Fakat hafta 2 deki senaryoda her cihazın farklılıkları vardı ve normal bir class dan türeyemezlerdi ayrılmaları gerekiyordu. Bu sebeple cihaz sınıfını abstract yaptık.
+## Akıllı Ev Simülatörü
 
-Neden lamba, klima ve güvenlik sistemi farklı sınıflara ayrıldı?
-    Çünkü yeni senaryomuzda farklı fonskyonları ve propertyleri var ayırmamız gerekti.
+4 haftalık bir proje. Her hafta bir önceki haftanın üzerine yeni özellikler ekleniyor.
 
-IAyarlanabilir neden sadece lamba ve klimada kullanıldı?
-    Çünkü bize verilen senaryo bunu istiyordu güvenlik sisteminin ayarlanması açık oluşturabilir herhalde.
+| Hafta | Konu | Durum |
+|-------|------|-------|
+| 1 | Evdeki cihazları yönetme (listeleme, ekleme, açma/kapatma) | ✅ Tamamlandı |
+| 2 | Cihaza özel ayarlar (abstract sınıf, kalıtım, interface) | 🔄 Devam ediyor |
+| 3 | — | ⏳ |
+| 4 | — | ⏳ |
+
+### Güncelleme Notları
+
+**01.12.2026 – 12:09**
+Lab dersinin sonunda 2. haftanın ilk 7 maddesi (sınıf yapısı) tamamlandı. Main güncellemesi bekleniyor.
+
+## Tasarım Kararları (2. Hafta)
+
+### Cihaz sınıfı neden abstract yapıldı?
+1. haftada lamba, klima ve güvenlik sistemi aynı şekilde davranıyordu. Bu yüzden tek bir `Cihaz` sınıfı yeterliydi.
+2. haftada her cihazın kendine özel özellikleri oldu. Bu nedenle `Cihaz` sınıfı, tüm cihazların ortak bilgilerini (Kimlik, Ad, AcikMi) ve ortak davranışlarını (Ac, Kapat) tutan bir temel sınıfa dönüştü.
+Tek başına bir "cihaz" nesnesi gerçek bir şeyi temsil etmediği için bu sınıfı `abstract` yaptık. Böylece ondan doğrudan nesne oluşturulamıyor, yalnızca alt sınıflar oluşturulabiliyor.
+
+### Lamba, Klima ve GuvenlikSistemi neden ayrı sınıflar?
+Her birinin kendine özel özellikleri ve kuralları var:
+- **Lamba:** `Parlaklik` (1–100, başlangıç %50)
+- **Klima:** `HedefSicaklik` (16–30 °C, başlangıç 24 °C)
+- **GuvenlikSistemi:** Yalnızca açılıp kapatılabiliyor
+
+Ortak kod `Cihaz` sınıfında kalıyor, farklılıklar her alt sınıfın içinde tanımlanıyor.
+
+### IAyarlanabilir neden sadece Lamba ve Klima'da kullanıldı?
+Ayarlanabilir bir değeri olan cihazlar yalnızca lamba ve klima. Güvenlik sisteminin ayarlanacak bir değeri yok, sadece açık/kapalı durumu var.
+Interface'i yalnızca gerçekten ayarlanabilen cihazlara uygulamak, Main'de `cihaz is IAyarlanabilir` kontrolüyle hangi cihazın ayarlanabildiğini kolayca ayırt etmemizi sağlıyor.
