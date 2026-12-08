@@ -55,7 +55,7 @@ class Lamba : Cihaz, IAyarlanabilir
     }
     public bool Ayarla(int deger)
     {
-        if(deger>=0 && deger <=  100)
+        if(deger>0 && deger <=  100)
         {
             Parlaklik = deger;
             return true;
