@@ -125,13 +125,12 @@ class Program
 {
     static void Main()
     {
-        // 7. Cihazlar List<Cihaz> içinde, başlangıçta birkaç cihaz var
+        // Başlangıçta sistemde birkaç cihaz var (hepsi kapalı başlar - madde 4)
         List<Cihaz> cihazlar = new List<Cihaz>();
-        cihazlar.Add(new Cihaz("1", "Salon Lambası", CihazTuru.Lamba));
-        cihazlar.Add(new Cihaz("2", "Yatak Odası Kliması", CihazTuru.Klima));
-        cihazlar.Add(new Cihaz("3", "Ev Alarmı", CihazTuru.GuvenlikSistemi));
+        cihazlar.Add(new Lamba("1", "Salon Lambası"));
+        cihazlar.Add(new Klima("2", "Yatak Odası Kliması"));
+        cihazlar.Add(new GuvenlikSistemi("3", "Ev Alarmı"));
 
-        // 8. Menü
         bool devam = true;
         while (devam)
         {
@@ -141,6 +140,7 @@ class Program
             Console.WriteLine("2 - Yeni cihaz ekle");
             Console.WriteLine("3 - Cihaz aç");
             Console.WriteLine("4 - Cihaz kapat");
+            Console.WriteLine("5 - Cihaz ayarla");   // madde 8
             Console.WriteLine("0 - Çıkış");
             Console.Write("Seçiminiz: ");
             string secim = Console.ReadLine();
@@ -159,6 +159,9 @@ class Program
                 case "4":
                     CihazAcKapat(cihazlar, false);
                     break;
+                case "5":
+                    CihazAyarla(cihazlar);
+                    break;
                 case "0":
                     devam = false;
                     Console.WriteLine("Çıkış yapıldı.");
@@ -173,9 +176,15 @@ class Program
     // Kimliğe göre cihaz bulur, yoksa null döner
     static Cihaz Bul(List<Cihaz> cihazlar, string kimlik)
     {
-        return cihazlar.FirstOrDefault(c => c.Kimlik == kimlik);
+        foreach (Cihaz c in cihazlar)
+        {
+            if (c.Kimlik == kimlik)
+                return c;
+        }
+        return null;
     }
 
+    // Madde 11: lamba için parlaklık, klima için sıcaklık, güvenlik için durum
     static void Listele(List<Cihaz> cihazlar)
     {
         if (cihazlar.Count == 0)
@@ -185,7 +194,14 @@ class Program
         }
 
         foreach (Cihaz c in cihazlar)
+        {
             c.BilgileriGoster();
+
+            if (c is Lamba lamba)
+                Console.WriteLine("   Parlaklık: %" + lamba.Parlaklik);
+            else if (c is Klima klima)
+                Console.WriteLine("   Hedef sıcaklık: " + klima.HedefSicaklik + " °C");
+        }
     }
 
     static void CihazEkle(List<Cihaz> cihazlar)
@@ -193,7 +209,6 @@ class Program
         Console.Write("Kimlik: ");
         string kimlik = Console.ReadLine();
 
-        // 9. Aynı kimlikte iki cihaz olamaz
         if (Bul(cihazlar, kimlik) != null)
         {
             Console.WriteLine("Hata: Bu kimliğe sahip bir cihaz zaten var!");
@@ -203,20 +218,29 @@ class Program
         Console.Write("Ad: ");
         string ad = Console.ReadLine();
 
-        Console.WriteLine("Tür seçin: 0 - Lamba, 1 - Klima, 2 - GuvenlikSistemi");
+        Console.WriteLine("Tür seçin: 0 - Lamba, 1 - Klima, 2 - Güvenlik Sistemi");
         Console.Write("Tür: ");
-        string turGirdi = Console.ReadLine();
-
-        int turNo;
-        if (!int.TryParse(turGirdi, out turNo) || !Enum.IsDefined(typeof(CihazTuru), turNo))
-        {
-            Console.WriteLine("Hata: Geçersiz tür!");
-            return;
-        }
+        string tur = Console.ReadLine();
 
         try
         {
-            Cihaz yeni = new Cihaz(kimlik, ad, (CihazTuru)turNo);
+            Cihaz yeni;
+            switch (tur)
+            {
+                case "0":
+                    yeni = new Lamba(kimlik, ad);
+                    break;
+                case "1":
+                    yeni = new Klima(kimlik, ad);
+                    break;
+                case "2":
+                    yeni = new GuvenlikSistemi(kimlik, ad);
+                    break;
+                default:
+                    Console.WriteLine("Hata: Geçersiz tür!");
+                    return;
+            }
+
             cihazlar.Add(yeni);
             Console.WriteLine("Cihaz eklendi.");
         }
@@ -232,14 +256,13 @@ class Program
         string kimlik = Console.ReadLine();
 
         Cihaz cihaz = Bul(cihazlar, kimlik);
-
-        // 10. Olmayan cihaz için hata mesajı
         if (cihaz == null)
         {
             Console.WriteLine("Hata: Bu kimliğe sahip bir cihaz bulunamadı!");
             return;
         }
 
+        // Madde 12: Ac/Kapat parlaklık ve sıcaklığa dokunmadığı için ayar korunur
         if (ac)
         {
             cihaz.Ac();
@@ -249,6 +272,61 @@ class Program
         {
             cihaz.Kapat();
             Console.WriteLine(cihaz.Ad + " kapatıldı.");
+        }
+    }
+
+    // Madde 9 ve 10
+    static void CihazAyarla(List<Cihaz> cihazlar)
+    {
+        // Önce cihaz kimliği alınır
+        Console.Write("Cihaz kimliği: ");
+        string kimlik = Console.ReadLine();
+
+        // Cihaz bulunamazsa kullanıcı bilgilendirilir
+        Cihaz cihaz = Bul(cihazlar, kimlik);
+        if (cihaz == null)
+        {
+            Console.WriteLine("Hata: Bu kimliğe sahip bir cihaz bulunamadı!");
+            return;
+        }
+
+        // Güvenlik sistemi ayarlanabilir değil
+        if (!(cihaz is IAyarlanabilir ayarlanabilir))
+        {
+            Console.WriteLine("Hata: " + cihaz.Ad + " ayarlanabilir bir cihaz değil!");
+            return;
+        }
+
+        // Kapalı lamba veya klima ayarlanamaz
+        if (!cihaz.AcikMi)
+        {
+            Console.WriteLine("Hata: Cihaz kapalı. Ayarlamak için önce açınız.");
+            return;
+        }
+
+        // Lamba ise parlaklık, klima ise hedef sıcaklık istenir
+        if (cihaz is Lamba)
+            Console.Write("Yeni parlaklık (1-100): ");
+        else
+            Console.Write("Yeni hedef sıcaklık (16-30): ");
+
+        string girdi = Console.ReadLine();
+        int deger;
+        if (!int.TryParse(girdi, out deger))
+        {
+            Console.WriteLine("Hata: Sayı girmelisiniz. Mevcut değer korundu.");
+            return;
+        }
+
+        // Madde 10: geçersiz değerde Ayarla exception fırlatır, mevcut değer değişmez
+        try
+        {
+            ayarlanabilir.Ayarla(deger);
+            Console.WriteLine(cihaz.Ad + " ayarlandı.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.WriteLine("Hata: " + ex.Message + ". Mevcut değer korundu.");
         }
     }
 }
