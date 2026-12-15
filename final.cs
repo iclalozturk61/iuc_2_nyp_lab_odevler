@@ -125,7 +125,7 @@ class DosyaKayitServisi : IKayitServisi
 
     public void Kaydet(string mesaj)
     {
-        string satir = "[" + DateTime.Now.ToString("yyy-MM-dd HH:mm:ss") + mesaj;
+        string satir = "[" + DateTime.Now.ToString("yyy-MM-dd HH:mm:ss") + "]" + mesaj;
         File.AppendAllText(dosyaYolu, satir + Environment.NewLine);
     }
 
@@ -284,7 +284,7 @@ class CihazYoneticisi
     public void SenaryoCalistir(ISenaryo senaryo)
     {
         senaryo.Uygula(cihazlar);
-        string mesaj = senaryo.Ad + "senaryosu çalıştırıldı";
+        string mesaj = senaryo.Ad + " senaryosu çalıştırıldı";
         bildirimServisi.BildirimGonder(mesaj);
         kayitServisi.Kaydet(mesaj);
     }
