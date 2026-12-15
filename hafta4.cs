@@ -108,13 +108,13 @@ class KonsolBildirimServisi : IBildirimServisi
     }
 }
 
-interface IKayıtServisi
+interface IKayitServisi
 {
     void Kaydet(string mesaj);
     List<string> GecmisiOku();
 }
 
-class DosyaKayitServisi : IKayıtServisi
+class DosyaKayitServisi : IKayitServisi
 {
     private readonly string dosyaYolu;
 
@@ -140,7 +140,7 @@ class DosyaKayitServisi : IKayıtServisi
 interface ISenaryo
 {
     string Ad {get;}
-    void Uygula(IEnumerable<Cihaz> cihazlar);
+    void Uygula(IEnumerable<Cihaz> cihazlar); //üzerinde gezinebileceğini ifade ediyor, böylelikle ekleme de yapılamaz.
 }
 
 class EvdenCikisSenaryosu : ISenaryo
@@ -166,8 +166,6 @@ class GeceSenaryosu : ISenaryo
     public void Uygula(IEnumerable<Cihaz> cihazlar)
     {
         foreach (Cihaz c in cihazlar)
-        {
-            foreach (Cihaz c in cihazlar)
             {
                 if (c is Lamba)
                     c.Kapat();
@@ -179,8 +177,6 @@ class GeceSenaryosu : ISenaryo
                 else if (c is GuvenlikSistemi)
                     c.Ac();
             }
-        }
-        
     }
 }
 
@@ -189,9 +185,9 @@ class CihazYoneticisi
 {
     private List<Cihaz> cihazlar = new List<Cihaz>();
     private IBildirimServisi bildirimServisi;
-    private IKayıtServisi kayitServisi;
+    private IKayitServisi kayitServisi;
 
-    public CihazYoneticisi(IBildirimServisi bildirimServisi, IKayıtServisi kayitServisi)
+    public CihazYoneticisi(IBildirimServisi bildirimServisi, IKayitServisi kayitServisi)
     {
         this.bildirimServisi = bildirimServisi;
         this.kayitServisi = kayitServisi;
@@ -285,6 +281,27 @@ class CihazYoneticisi
         kayitServisi.Kaydet(mesaj);
     }
 
+    public void SenaryoCalistir(ISenaryo senaryo)
+    {
+        senaryo.Uygula(cihazlar);
+        string mesaj = senaryo.Ad + "senaryosu çalıştırıldı";
+        bildirimServisi.BildirimGonder(mesaj);
+        kayitServisi.Kaydet(mesaj);
+    }
+
+    public void GecmisiGoster()
+    {
+        List<string> kayitlar = kayitServisi.GecmisiOku();
+        if (kayitlar.Count == 0)
+        {
+            Console.WriteLine("Henuz kayıt bulunmamaktadır.");
+            return;
+        }
+        Console.WriteLine("--- geçmiş ---");
+        foreach(string satir in kayitlar)
+            Console.WriteLine(satir);
+    }
+
     
 }
 
@@ -293,8 +310,14 @@ class Program
     static void Main()
     {
         IBildirimServisi bildirimServisi = new KonsolBildirimServisi();
-        CihazYoneticisi yonetici = new CihazYoneticisi(bildirimServisi);
+        IKayitServisi kayitServisi = new DosyaKayitServisi();
+        CihazYoneticisi yonetici = new CihazYoneticisi(bildirimServisi, kayitServisi);
 
+        List<ISenaryo> senaryolar = new List<ISenaryo>
+        {
+            new EvdenCikisSenaryosu(),
+            new GeceSenaryosu()
+        };
         yonetici.Ekle(new Lamba("1", "Salon Lambası"));
         yonetici.Ekle(new Klima("2", "Salon Kliması"));
         yonetici.Ekle(new GuvenlikSistemi("3", "Güvenlik Sistemi"));
@@ -309,6 +332,8 @@ class Program
             Console.WriteLine("3 - Cihaz aç");
             Console.WriteLine("4 - Cihaz kapat");
             Console.WriteLine("5 - Cihaz ayarla");
+            Console.WriteLine("6 - Senaryo çalıştır");
+            Console.WriteLine("7 - İşlem geçmişini göster");
             Console.WriteLine("0 - Çıkış");
             Console.Write("Seçiminiz: ");
             string secim = Console.ReadLine();
@@ -333,6 +358,12 @@ class Program
                         break;
                     case "5":
                         CihazAyarlaMenu(yonetici);
+                        break;
+                    case "6":
+                        SenaryoMenu(yonetici, senaryolar);
+                        break;
+                    case "7":
+                        yonetici.GecmisiGoster();
                         break;
                     case "0":
                         devam = false;
@@ -385,13 +416,23 @@ class Program
 
         // Sadece doğru soruyu sormak için cihazın türüne bakıyoruz
         Cihaz cihaz = yonetici.Bul(kimlik);
+
+        if (cihaz == null)
+        {
+            Console.WriteLine("Hata: Bu kimliğe sahip bir cihaz bulunamadı");
+            return;
+        }
+        if (!(cihaz is IAyarlanabilir))
+        {
+            Console.WriteLine("Hata: " + cihaz.Ad + " ayarlanabilir bir cihaz değil");
+            return;
+        }
+
         if (cihaz is Lamba)
             Console.Write("Yeni parlaklık (1-100): ");
-        else if (cihaz is Klima)
-            Console.Write("Yeni hedef sıcaklık (16-30): ");
         else
-            Console.Write("Yeni değer: ");
-
+            Console.Write("Yeni hedef sıcaklık (16-30): ");
+            
         int deger;
         if (!int.TryParse(Console.ReadLine(), out deger))
         {
@@ -401,6 +442,23 @@ class Program
 
         // Bulunamama, ayarlanamama, kapalı olma ve geçersiz değer kontrollerini yönetici yapar
         yonetici.Ayarla(kimlik, deger);
+    }
+
+    static void SenaryoMenu(CihazYoneticisi yonetici, List<ISenaryo> senaryolar)
+    {
+        Console.WriteLine("Senaryolar");
+        for (int i = 0; i <senaryolar.Count; i++)
+            Console.WriteLine((i+1) + "-" +  senaryolar[i].Ad);
+        
+        Console.WriteLine("Seçiminiz");
+        int secim;
+        if(!int.TryParse(Console.ReadLine(), out secim) || secim < 1 || secim > senaryolar.Count)
+        {
+            Console.WriteLine("Hata: Geçersiz senaryo seçimi!");
+            return;
+        }
+
+        yonetici.SenaryoCalistir(senaryolar[secim - 1]);
     }
 }
 
