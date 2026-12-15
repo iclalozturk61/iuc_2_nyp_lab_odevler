@@ -214,9 +214,10 @@ class CihazYoneticisi
 
         if(!cihaz.AcikMi)
             throw new InvalidOperationException(cihaz.Ad + " kapalı, önce açın");
+            
+        ayarlanabilir.Ayarla(deger);
 
         if (cihaz is Lamba){
-            ayarlanabilir.Ayarla(deger);
             bildirimServisi.BildirimGonder(cihaz.Ad + "parlaklığı "+ deger + "olarak ayarlandı");
         }
         else
